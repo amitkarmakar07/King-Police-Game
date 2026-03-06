@@ -78,6 +78,9 @@ export default function App() {
                     }}
                 />
             </div>
+            <div className="fixed bottom-2 left-0 right-0 text-center text-[10px] text-white/30 font-bold pointer-events-none z-0 tracking-widest uppercase mix-blend-overlay">
+                MADE FOR 😀 BY AMIT:)
+            </div>
         </Router>
     );
 }
