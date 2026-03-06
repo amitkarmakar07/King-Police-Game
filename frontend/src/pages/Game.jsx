@@ -61,18 +61,34 @@ export default function Game() {
                                 ? `Police found the ${room.roundState?.targetRole}!`
                                 : `Wrong guess — criminal escapes!`}
                         </p>
+                        {room.roundState?.gameOver && (
+                            <div className="mt-3 text-yellow-400 font-black animate-pulse bg-yellow-400/10 px-4 py-2 rounded-xl inline-block">
+                                🏆 TARGET SCORE REACHED!
+                            </div>
+                        )}
                     </div>
 
                     {/* Points breakdown */}
                     <div className="w-full flex flex-col gap-2">
-                        {room.players.map(p => {
+                        {[...room.players].sort((a, b) => b.score - a.score).map((p, idx) => {
                             const pts = roundPoints?.[p.id] ?? 0;
                             const info = ROLES[p.role] || {};
+
+                            // Highlight styles for top 3 if game over, or just top 3 currently
+                            let highlightCls = 'border-white/10';
+                            let rankLabel = '';
+                            if (idx === 0) { highlightCls = 'border-yellow-400/50 bg-yellow-400/10'; rankLabel = '🥇'; }
+                            else if (idx === 1) { highlightCls = 'border-slate-300/50 bg-slate-300/10'; rankLabel = '🥈'; }
+                            else if (idx === 2) { highlightCls = 'border-amber-600/50 bg-amber-600/10'; rankLabel = '🥉'; }
+                            else { highlightCls = info.cls || 'border-white/10'; }
+
                             return (
-                                <div key={p.id} className={`flex items-center gap-3 p-3 rounded-xl border ${info.cls || 'border-white/10'}`}>
+                                <div key={p.id} className={`flex items-center gap-3 p-3 rounded-xl border ${highlightCls}`}>
                                     <span className="text-2xl">{info.emoji || '?'}</span>
                                     <div className="flex-1">
-                                        <div className="font-bold text-white text-sm">{p.username}</div>
+                                        <div className="font-bold text-white text-sm flex gap-2 items-center">
+                                            {p.username} {rankLabel && <span className="text-lg">{rankLabel}</span>}
+                                        </div>
                                         <div className="text-xs text-slate-400">{p.role}</div>
                                     </div>
                                     <div className="text-right">
@@ -87,10 +103,18 @@ export default function Game() {
                     </div>
 
                     {isHost ? (
-                        <button onClick={() => socket.emit('next_round', { roomId: room.id })}
-                            className="w-full tap-btn btn-primary py-4 rounded-2xl font-black text-xl text-white">
-                            ▶ Next Round
-                        </button>
+                        room.roundState?.gameOver ? (
+                            <button onClick={() => socket.emit('show_winner', { roomId: room.id })}
+                                className="w-full tap-btn py-4 rounded-2xl font-black text-xl text-white block text-center"
+                                style={{ background: 'linear-gradient(135deg, #eab308, #d97706)' }}>
+                                🏆 Show Final Results
+                            </button>
+                        ) : (
+                            <button onClick={() => socket.emit('next_round', { roomId: room.id })}
+                                className="w-full tap-btn btn-primary py-4 rounded-2xl font-black text-xl text-white">
+                                ▶ Next Round
+                            </button>
+                        )
                     ) : (
                         <div className="text-slate-400 animate-pulse font-semibold text-sm">Waiting for host...</div>
                     )}

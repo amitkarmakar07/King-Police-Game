@@ -88,6 +88,14 @@ io.on('connection', (socket) => {
         }
     });
 
+    socket.on('show_winner', async ({ roomId }) => {
+        const room = rooms[roomId];
+        if (room && room.hostId === socket.id && room.status === 'result' && room.roundState.gameOver) {
+            room.status = 'finished';
+            io.to(roomId).emit('game_over', { winner: room.roundState.winner, room });
+        }
+    });
+
     socket.on('chat_message', async ({ roomId, message }) => {
         const room = rooms[roomId];
         if (!room) return;
@@ -235,11 +243,11 @@ async function handleRoundResult(roomId, isCorrect, guessedPlayer) {
     // check win status
     const winner = room.players.find(p => p.score >= room.targetScore);
     if (winner) {
-        room.status = 'finished';
-        io.to(roomId).emit('game_over', { winner, room });
-    } else {
-        io.to(roomId).emit('round_result', { isCorrect, room, roundPoints });
+        room.roundState.gameOver = true;
+        room.roundState.winner = winner;
     }
+
+    io.to(roomId).emit('round_result', { isCorrect, room, roundPoints });
 }
 
 const PORT = process.env.PORT || 5000;
